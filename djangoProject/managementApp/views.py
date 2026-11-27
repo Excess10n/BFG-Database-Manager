@@ -1319,11 +1319,14 @@ def SiteView(request):
     form = SiteForm("Add", request.POST or None, prefix="newForm")
     if form.is_valid():
         inst = form.save(commit=False)
-        inst.creatorFK = request.user.user_profile
-        inst.updaterFK = request.user.user_profile
-        inst.dateUpdated = datetime.datetime.now()
-        inst.save()
-        messages.add_message(request, messages.INFO, "Added new site")
+        if not "&" in inst.name:
+            inst.creatorFK = request.user.user_profile
+            inst.updaterFK = request.user.user_profile
+            inst.dateUpdated = datetime.datetime.now()
+            inst.save()
+            messages.add_message(request, messages.INFO, "Added new site")
+        else:
+            messages.add_message(request, messages.ERROR, 'Site not added: site name cannot contain an "&" symbol')
         return redirect('/site?' + param)
     
     if site != None:
@@ -1375,10 +1378,13 @@ def SiteEditSingle(request, id):
     form = SiteForm("Change", request.POST or None, instance=site)
     if form.is_valid():
         inst = form.save(commit=False)
-        inst.updaterFK = request.user.user_profile
-        inst.dateUpdated = datetime.datetime.now()
-        inst.save()
-        messages.add_message(request, messages.INFO, "Edited site")
+        if not "&" in inst.name:
+            inst.updaterFK = request.user.user_profile
+            inst.dateUpdated = datetime.datetime.now()
+            inst.save()
+            messages.add_message(request, messages.INFO, "Edited site")
+        else:
+            messages.add_message(request, messages.ERROR, 'Site not edited: site name cannot contain an "&" symbol')
         return redirect(f"/site/{id}?{param}")
     
     context = {"site": site, "form": form, "param": param, "deleteOption": deleteOption}
@@ -2078,20 +2084,38 @@ def ExportExcel(request):
         for s in sortedRecords:
             records += s["records"]
 
-        file = "Record Date,Site,Reporting Name,Name as recorded,English Name,Collector,Identifier,Confirmer,Association 1,Association 2,Association 3,Substrate,OS Grid Ref,Comments\n"
+        file = "Record Date,Site,Reporting Name,Name as recorded,English Name,Collector,Identifier,Confirmer,Association 1,Association 2,Association 3,Substrate,OS Grid Ref,First for...,Literature Ref,Comments\n"
 
         for rec in records:
             file += f"{rec.dateFound.strftime('%d/%m/%Y')},\"{rec.siteFK.name}\",\"{rec.fungusFK.currentFungus.fullName}\","
+            
             if rec.recordedAs != None:
                 file += f"\"{rec.recordedAs}\","
             else:
                 file += f"\"{rec.fungusFK.currentFungus.fullName}\","
+
             file += f"\"{rec.fungusFK.currentFungus.englishName}\",\"{rec.collectorFK.fullName}\",\"{rec.identifierFK.fullName}\","
+            
             if rec.confirmerFK != None:
                 file += f"\"{rec.confirmerFK.fullName}\","
             else:
                 file += ","
-            file += f"\"{rec.assoc1}\",\"{rec.assoc2}\",\"{rec.assoc3}\",\"{rec.substrate}\",{rec.siteFK.gridRef},\"{rec.remarks}\"\n"
+                
+            file += f"\"{rec.assoc1}\",\"{rec.assoc2}\",\"{rec.assoc3}\",\"{rec.substrate}\",{rec.siteFK.gridRef},"
+            
+            if rec.firstRecord == "S":
+                file += "Site,"
+            elif rec.firstRecord == "B" or rec.firstRecord == "D":
+                file += "County,"
+            else:
+                file += ","
+            
+            if rec.litRef != None:
+                file += f"\"{rec.litRef}\","
+            else:
+                file += ","
+            
+            file += f"\"{rec.remarks}\"\n"
 
         response = HttpResponse(file, content_type="application/csv")
         if dateFrom == dateTo:
