@@ -667,6 +667,7 @@ def RecordBrowseView(request):
     data["substrate"] = request.GET.get("subtr")
     data["association"] = request.GET.get("assoc")
     data["month"] = request.GET.get("month")
+    data["firsts"] = request.GET.get("firsts")
     if request.GET.get("dateFrom") != None:
         data["dateFrom"] = datetime.datetime.strptime(request.GET.get("dateFrom"), "%Y-%m-%d").date()
     else:
@@ -712,6 +713,7 @@ def RecordBrowseView(request):
         # repeatative code time
         # ---------------------
         fungus = None
+        fungus_string = None
         site = None
         id = None
         vc = None
@@ -725,6 +727,7 @@ def RecordBrowseView(request):
         dateTo = None
         dateSingle = None
         month = None
+        firsts = None
 
         if data["fungus"] != "" and data["fungus"] != None:
             #fungus, _, _ = getFungiObjects(data["fungus"])
@@ -732,6 +735,7 @@ def RecordBrowseView(request):
             #    messages.add_message(request, messages.ERROR, f"Fungus \"{data['fungus']}\" not found")
             #    redirect(RecordBrowseView)
             fungus = searchFungiObjects(data["fungus"], True)
+            fungus_string = data["fungus"]
             param += f"fungus={data['fungus']}&"
 
         if data["site"] != "" and data["site"] != None:
@@ -814,6 +818,10 @@ def RecordBrowseView(request):
                 messages.add_message(request, messages.ERROR, "The entered month is not a number")
             param += f"month={data['month']}&"
 
+        if data["firsts"] != "" and data["firsts"] != "1" and data["firsts"] != None:
+            firsts = data["firsts"]
+            param += f"firsts={data['firsts']}&"
+
         # ---------------------
         if param != "":
             param = param[:-1]
@@ -834,8 +842,12 @@ def RecordBrowseView(request):
                 | Q(assoc2__icontains=association)
                 | Q(assoc3__icontains=association)
             )
-        if fungus != None:
-            records = records.filter(fungusFK__in=fungus)
+        
+        if fungus != None and fungus_string != None:
+            records = records.filter(Q(fungusFK__in=fungus) | Q(recordedAs__icontains=fungus_string))
+        elif fungus == None and fungus_string != None:
+            records = records.filter(recordedAs__icontains=fungus_string)
+
         if site != None:
             records = records.filter(siteFK=site)
         if id != None:
@@ -862,6 +874,17 @@ def RecordBrowseView(request):
 
         if month != None:
             records = records.filter(dateFound__month=month)
+
+        if firsts != None:
+            arr = []
+            if firsts == "2":
+                arr = ["S", "B", "D"]
+            elif firsts == "3":
+                arr = ["B", "D"]
+            elif firsts == "4":
+                arr = ["D"]
+
+            records = records.filter(firstRecord__in=arr)
 
         # records2 = []
         # for record in records:
@@ -2080,42 +2103,41 @@ def ExportExcel(request):
                     break
             else:
                 sortedRecords.append(o)
-        records = []
-        for s in sortedRecords:
-            records += s["records"]
 
         file = "Record Date,Site,Reporting Name,Name as recorded,English Name,Collector,Identifier,Confirmer,Association 1,Association 2,Association 3,Substrate,OS Grid Ref,First for...,Literature Ref,Comments\n"
-
-        for rec in records:
-            file += f"{rec.dateFound.strftime('%d/%m/%Y')},\"{rec.siteFK.name}\",\"{rec.fungusFK.currentFungus.fullName}\","
-            
-            if rec.recordedAs != None:
-                file += f"\"{rec.recordedAs}\","
-            else:
-                file += f"\"{rec.fungusFK.currentFungus.fullName}\","
-
-            file += f"\"{rec.fungusFK.currentFungus.englishName}\",\"{rec.collectorFK.fullName}\",\"{rec.identifierFK.fullName}\","
-            
-            if rec.confirmerFK != None:
-                file += f"\"{rec.confirmerFK.fullName}\","
-            else:
-                file += ","
+        
+        for sort in sortedRecords:
+            file += f",,{sort['group']},,,,,,,,,,,,\n"
+            for rec in sort["records"]:
+                file += f"{rec.dateFound.strftime('%d/%m/%Y')},\"{rec.siteFK.name}\",\"{rec.fungusFK.currentFungus.fullName}\","
                 
-            file += f"\"{rec.assoc1}\",\"{rec.assoc2}\",\"{rec.assoc3}\",\"{rec.substrate}\",{rec.siteFK.gridRef},"
-            
-            if rec.firstRecord == "S":
-                file += "Site,"
-            elif rec.firstRecord == "B" or rec.firstRecord == "D":
-                file += "County,"
-            else:
-                file += ","
-            
-            if rec.litRef != None:
-                file += f"\"{rec.litRef}\","
-            else:
-                file += ","
-            
-            file += f"\"{rec.remarks}\"\n"
+                if rec.recordedAs != None:
+                    file += f"\"{rec.recordedAs}\","
+                else:
+                    file += f"\"{rec.fungusFK.currentFungus.fullName}\","
+
+                file += f"\"{rec.fungusFK.currentFungus.englishName}\",\"{rec.collectorFK.fullName}\",\"{rec.identifierFK.fullName}\","
+                
+                if rec.confirmerFK != None:
+                    file += f"\"{rec.confirmerFK.fullName}\","
+                else:
+                    file += ","
+                    
+                file += f"\"{rec.assoc1}\",\"{rec.assoc2}\",\"{rec.assoc3}\",\"{rec.substrate}\",{rec.siteFK.gridRef},"
+                
+                if rec.firstRecord == "S":
+                    file += "Site,"
+                elif rec.firstRecord == "B" or rec.firstRecord == "D":
+                    file += "County,"
+                else:
+                    file += ","
+                
+                if rec.litRef != None:
+                    file += f"\"{rec.litRef}\","
+                else:
+                    file += ","
+                
+                file += f"\"{rec.remarks}\"\n"
 
         response = HttpResponse(file, content_type="application/csv")
         if dateFrom == dateTo:
@@ -2138,10 +2160,10 @@ def ExportExcel(request):
     elif exported == "n":
         records = records.filter(exported=False)
 
-    file = "Collection Date,Location,Fungus Name,Certainty,Collector,Identifier,Independent Confirmer,Assoc. organism 1,Assoc. organism 2,Assoc. organism 3,Other Substrate,Map reference,County,VC no,Sender's no,Fungus Notes,Other literature,ImageName\n"
+    file = "Collection Date,Location,Fungus Name, Fungus Name as recorded,Certainty,Collector,Identifier,Independent Confirmer,Assoc. organism 1,Assoc. organism 2,Assoc. organism 3,Other Substrate,Map reference,County,VC no,Sender's no,Fungus Notes,Other literature,ImageName,DNA Test?,DNA Sequence\n"
 
     for rec in records:
-        file += f"{rec.dateFound.strftime('%d/%m/%Y')},\"{rec.siteFK.name}\",\"{rec.fungusFK.currentFungus.fullName}\",{rec.certainty},\"{rec.collectorFK.fullName}\",\"{rec.identifierFK.fullName}\","
+        file += f"{rec.dateFound.strftime('%d/%m/%Y')},\"{rec.siteFK.name}\",\"{rec.fungusFK.currentFungus.fullName}\",\"{rec.recordedAs}\",{rec.certainty},\"{rec.collectorFK.fullName}\",\"{rec.identifierFK.fullName}\","
         if rec.confirmerFK != None:
             file += f"\"{rec.confirmerFK.fullName}\","
         else:
@@ -2155,6 +2177,16 @@ def ExportExcel(request):
         
         if rec.litRef != None:
             file += f"\"{rec.litRef}\","
+        else:
+            file += ","
+
+        if rec.DNATest != None:
+            file += f"{rec.DNATest},"
+        else:
+            file += ","
+
+        if rec.DNAseq != None:
+            file += f"{rec.DNAseq},"
         else:
             file += ","
         # put image name in the .csv
@@ -2183,7 +2215,7 @@ def ExportExcel(request):
     response = HttpResponse(
         archive.getvalue(),
         content_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="Excel export {today.strftime("%d/%m/%Y")}.zip"'},
+        headers={"Content-Disposition": f'attachment; filename="FRDBI export {today.strftime("%d/%m/%Y")}.zip"'},
     )
 
     for rec in records:

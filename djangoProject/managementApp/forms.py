@@ -371,7 +371,7 @@ class RecordFilterForm(forms.Form):
                 Div('id', css_class="col-3"),
                 Div('vc', css_class="col-1"),
                 Div('order', css_class="col-2"),
-                Div(css_class="col-2"),
+                Div('firsts', css_class="col-2"),
                 Div('month', css_class="col-1"),
                 Div('dateSingle', css_class="col-2"),
                 Div(HTML('<a href="/record/browse" class="button-class"><button type="button" class="btn btn-danger">Clear</button></a>'), css_class='col'),
@@ -396,6 +396,19 @@ class RecordFilterForm(forms.Form):
         required=False,
         widget=forms.RadioSelect,
         choices=CHOICES,
+    )
+
+    FIRST_CHOICES = [
+        (None, 'None selected'),
+        ('2', 'Site'),
+        ('3', 'County'),
+        ('4', 'Database')
+    ]
+    firsts = forms.ChoiceField(
+        label= "First for...",
+        required=False,
+        widget=forms.RadioSelect,
+        choices=FIRST_CHOICES,
     )
 
     fungus = forms.CharField(label="Fungus (Latin or English name)", max_length=64, required=False, widget=forms.TextInput(attrs={"list": "fungusList", "autocomplete": "off"}))
