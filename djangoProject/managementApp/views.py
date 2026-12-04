@@ -668,6 +668,8 @@ def RecordBrowseView(request):
     data["association"] = request.GET.get("assoc")
     data["month"] = request.GET.get("month")
     data["firsts"] = request.GET.get("firsts")
+    data["dnatest"] = request.GET.get("dnatest")
+    data["certainty"] = request.GET.get("certainty")
     if request.GET.get("dateFrom") != None:
         data["dateFrom"] = datetime.datetime.strptime(request.GET.get("dateFrom"), "%Y-%m-%d").date()
     else:
@@ -728,6 +730,8 @@ def RecordBrowseView(request):
         dateSingle = None
         month = None
         firsts = None
+        dnatest = None
+        certainty = None
 
         if data["fungus"] != "" and data["fungus"] != None:
             #fungus, _, _ = getFungiObjects(data["fungus"])
@@ -822,6 +826,14 @@ def RecordBrowseView(request):
             firsts = data["firsts"]
             param += f"firsts={data['firsts']}&"
 
+        if data["dnatest"] != "" and data["dnatest"] != None:
+            dnatest = data["dnatest"]
+            param += f"dnatest={data['dnatest']}&"
+
+        if data["certainty"] != "" and data["certainty"] != None:
+            certainty = data["certainty"]
+            param += f"certainty={data['certainty']}&"
+
         # ---------------------
         if param != "":
             param = param[:-1]
@@ -883,8 +895,19 @@ def RecordBrowseView(request):
                 arr = ["B", "D"]
             elif firsts == "4":
                 arr = ["D"]
-
             records = records.filter(firstRecord__in=arr)
+
+        if dnatest != None:
+            if dnatest == "1":
+                records = records.filter(DNATest="Yes")
+            elif dnatest == "2":
+                records = records.filter(DNATest="Pending")
+
+        if certainty != None:
+            if certainty == "1":
+                records = records.filter(certainty="Likely")
+            elif certainty == "2":
+                records = records.filter(certainty="Uncertain")
 
         # records2 = []
         # for record in records:

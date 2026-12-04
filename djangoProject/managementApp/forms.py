@@ -368,10 +368,12 @@ class RecordFilterForm(forms.Form):
                     Submit('submit', buttonText, css_class='btn btn-primary')),
                     css_class='col'
                     ),
-                Div('id', css_class="col-3"),
+                Div('id', css_class="col-1_5"),
                 Div('vc', css_class="col-1"),
                 Div('order', css_class="col-2"),
-                Div('firsts', css_class="col-2"),
+                Div('firsts', css_class="col-1_5"),
+                Div('dnatest', css_class="col-1"),
+                Div('certainty', css_class="col-1"),
                 Div('month', css_class="col-1"),
                 Div('dateSingle', css_class="col-2"),
                 Div(HTML('<a href="/record/browse" class="button-class"><button type="button" class="btn btn-danger">Clear</button></a>'), css_class='col'),
@@ -392,7 +394,7 @@ class RecordFilterForm(forms.Form):
         ('3', 'A-Z'),
     ]
     order = forms.ChoiceField(
-        label= "Order by:",
+        label="Order by:",
         required=False,
         widget=forms.RadioSelect,
         choices=CHOICES,
@@ -405,10 +407,34 @@ class RecordFilterForm(forms.Form):
         ('4', 'Database')
     ]
     firsts = forms.ChoiceField(
-        label= "First for...",
+        label="First for...",
         required=False,
         widget=forms.RadioSelect,
         choices=FIRST_CHOICES,
+    )
+
+    DNA_CHOICES = [
+        (None, 'All'),
+        ('1', 'Yes'),
+        ('2', 'Pending')
+    ]
+    dnatest = forms.ChoiceField(
+        label="DNATest?",
+        required=False,
+        widget=forms.RadioSelect,
+        choices=DNA_CHOICES,
+    )
+
+    CERT_CHOICES = [
+        (None, 'All'),
+        ('1', 'Likely'),
+        ('2', 'Uncertain')
+    ]
+    certainty = forms.ChoiceField(
+        label="Certainty",
+        required=False,
+        widget=forms.RadioSelect,
+        choices=CERT_CHOICES,
     )
 
     fungus = forms.CharField(label="Fungus (Latin or English name)", max_length=64, required=False, widget=forms.TextInput(attrs={"list": "fungusList", "autocomplete": "off"}))
