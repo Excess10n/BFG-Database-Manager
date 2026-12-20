@@ -319,21 +319,23 @@ class RecordInitialForm(forms.Form):
         self.helper = FormHelper()
         self.helper.layout = Layout(
             Div(
-                Div('date', css_class="col"),
-                Div('coll', css_class="col"),
+                Div('date', css_class="col-6"),
+                Div('coll', css_class="col-6"),
                 css_class='row',
             ),
             Div(
-                Div('site', css_class="col"),
-                Div('ident', css_class="col"),
+                Div('site', css_class="col-6"),
+                Div('ident', css_class="col-6"),
                 css_class='row',
             ),
             Div(
-                Div('rec', css_class="col"),
+                Div('rec', css_class="col-6"),
                 Div(bootstrap.FormActions(
                     Submit('submit', 'Submit', css_class='btn btn-primary')),
-                    css_class='col'
+                    css_class='col-2'
                     ),
+                Div(HTML('<a href="/record/edit" class="button-class"><button type="button" class="btn btn-danger">Clear</button></a>'),
+                css_class='col-4'),
                 css_class='row',
             )
         )
